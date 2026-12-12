@@ -1,0 +1,10 @@
+{
+  "name": "Vantage — Multi-Agent Voice Tech Mentor",
+  "short_name": "Vantage",
+  "theme_color": "#090d16",
+  "background_color": "#090d16",
+  "display": "standalone",
+  "scope": "/",
+  "start_url": "/",
+  "icons": []
+}

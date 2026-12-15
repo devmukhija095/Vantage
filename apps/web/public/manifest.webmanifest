@@ -1,8 +1,8 @@
 {
-  "name": "Vantage — Multi-Agent Voice Tech Mentor",
-  "short_name": "Vantage",
-  "theme_color": "#090d16",
-  "background_color": "#090d16",
+  "name": "Graviton Pulse — Frontend Telemetry & Architecture Radar",
+  "short_name": "Graviton Pulse",
+  "theme_color": "#f8fafc",
+  "background_color": "#f8fafc",
   "display": "standalone",
   "scope": "/",
   "start_url": "/",

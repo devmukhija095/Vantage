@@ -18,6 +18,7 @@ export async function queryOsvVulnerabilities(params: {
   const res = await fetch('https://api.osv.dev/v1/query', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
+    signal: AbortSignal.timeout(3500),
     body: JSON.stringify({
       version: params.version,
       package: {

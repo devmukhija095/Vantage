@@ -1,13 +1,42 @@
 import { Routes } from '@angular/router';
-import { MissionControlComponent } from './features/mission-control/mission-control.component';
-import { OnboardingComponent } from './features/onboarding/onboarding.component';
-import { SharedReportComponent } from './features/shared-report/shared-report.component';
-import { VaultComponent } from './features/vault/vault.component';
+import { authGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
-  { path: '', component: MissionControlComponent },
-  { path: 'onboarding', component: OnboardingComponent },
-  { path: 'vault', component: VaultComponent },
-  { path: 'share/:token', component: SharedReportComponent },
+  {
+    path: 'login',
+    loadComponent: () =>
+      import('./features/login/login.component').then((m) => m.LoginComponent),
+  },
+  {
+    path: '',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/overview/overview.component').then((m) => m.OverviewComponent),
+  },
+  {
+    path: 'contracts',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/contracts/contracts.component').then((m) => m.ContractsComponent),
+  },
+  {
+    path: 'architecture',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/architecture/architecture.component').then((m) => m.ArchitectureComponent),
+  },
+  {
+    path: 'patrol',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/patrol/patrol.component').then((m) => m.PatrolComponent),
+  },
+  {
+    path: 'share/:token',
+    loadComponent: () =>
+      import('./features/shared-report/shared-report.component').then(
+        (m) => m.SharedReportComponent,
+      ),
+  },
   { path: '**', redirectTo: '' },
 ];

@@ -1,8 +1,8 @@
 {
-  "name": "vantage",
-  "version": "0.1.0",
+  "name": "graviton-pulse",
+  "version": "1.0.0",
   "private": true,
-  "description": "Voice-first multi-agent engineering mentor, background researcher, stack monitor, and career lead hunter.",
+  "description": "Graviton Pulse — Zero-PII Frontend Telemetry, Action Replay, HTTP 200 Drift & Repo Architecture Intelligence.",
   "workspaces": [
     "packages/*",
     "apps/*"
@@ -12,10 +12,11 @@
     "dev:worker": "npm --workspace=@vantage/api run worker",
     "dev:web": "npm --workspace=@vantage/web run start",
     "build:shared": "npm --workspace=@vantage/shared run build",
+    "build:sdk": "npm --workspace=@graviton/pulse-sdk run build",
     "build:api": "npm --workspace=@vantage/api run build",
     "build:web": "npm --workspace=@vantage/web run build",
-    "build": "npm run build:shared && npm run build:api && npm run build:web",
-    "typecheck": "npm run build:shared && npm --workspace=@vantage/api run typecheck && npm --workspace=@vantage/web run typecheck",
+    "build": "npm run build:shared && npm run build:sdk && npm run build:api && npm run build:web",
+    "typecheck": "npm run build:shared && npm run build:sdk && npm --workspace=@vantage/api run typecheck && npm --workspace=@vantage/web run typecheck",
     "test": "npm --workspace=@vantage/shared run test && npm --workspace=@vantage/api run test",
     "format": "prettier --write \"packages/*/src/**/*.ts\" \"apps/api/src/**/*.ts\" \"apps/web/src/**/*.{ts,html,css}\""
   },

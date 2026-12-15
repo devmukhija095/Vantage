@@ -1,42 +1,22 @@
-import { env } from '../config/env.js';
+const minuteBuckets = new Map<string, { windowStart: number; count: number }>();
 
-interface CounterEntry {
-  dateKey: string;
-  count: number;
-}
+export function checkRateLimit(
+  key: string,
+  maxPerMinute: number,
+): { allowed: boolean; retryAfterSeconds: number } {
+  const now = Date.now();
+  const bucket = minuteBuckets.get(key);
 
-/**
- * In-memory fallback quota tracker for local dev; backed by Postgres queries in production.
- */
-export class DailyRateLimiter {
-  private readonly counters = new Map<string, CounterEntry>();
-
-  private todayKey(): string {
-    return new Date().toISOString().slice(0, 10);
+  if (!bucket || now - bucket.windowStart >= 60_000) {
+    minuteBuckets.set(key, { windowStart: now, count: 1 });
+    return { allowed: true, retryAfterSeconds: 0 };
   }
 
-  public checkAndIncrement(
-    userId: string,
-    bucket: 'research_job' | 'email_send',
-  ): { allowed: boolean; remaining: number; limit: number } {
-    const limit =
-      bucket === 'research_job' ? env.DAILY_RESEARCH_JOB_LIMIT : env.DAILY_EMAIL_LIMIT;
-    const key = `${userId}:${bucket}`;
-    const today = this.todayKey();
-    const existing = this.counters.get(key);
-
-    if (!existing || existing.dateKey !== today) {
-      this.counters.set(key, { dateKey: today, count: 1 });
-      return { allowed: true, remaining: Math.max(0, limit - 1), limit };
-    }
-
-    if (existing.count >= limit) {
-      return { allowed: false, remaining: 0, limit };
-    }
-
-    existing.count += 1;
-    return { allowed: true, remaining: Math.max(0, limit - existing.count), limit };
+  if (bucket.count >= maxPerMinute) {
+    const retryAfterSeconds = Math.max(1, Math.ceil((60_000 - (now - bucket.windowStart)) / 1000));
+    return { allowed: false, retryAfterSeconds };
   }
-}
 
-export const rateLimiter = new DailyRateLimiter();
+  bucket.count += 1;
+  return { allowed: true, retryAfterSeconds: 0 };
+}

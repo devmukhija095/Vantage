@@ -1,97 +1,104 @@
 import { z } from 'zod';
-import type { StackDependency } from './types.js';
+import type { SchemaShapeMap } from './types.js';
 
-export const SkillLevelSchema = z.enum(['beginner', 'intermediate', 'senior']);
-export const RolePackSchema = z.enum(['developer', 'founder', 'student']);
-export const DigestScheduleSchema = z.enum(['daily', 'weekly', 'off']);
+export const EnvironmentSchema = z.enum(['local', 'dev', 'uat', 'prod']);
 
-export const OnboardingSchema = z.object({
-  email: z.string().email(),
-  fullName: z.string().trim().min(1).max(120).optional(),
-  skillLevel: SkillLevelSchema.default('intermediate'),
-  rolePack: RolePackSchema.default('developer'),
-  techStack: z.array(z.string().trim().min(1).max(60)).min(1).max(25),
-  digestSchedule: DigestScheduleSchema.default('daily'),
+export const IncidentKindSchema = z.enum([
+  'runtime_error',
+  'api_error',
+  'schema_drift',
+  'chunk_error',
+  'ui_freeze',
+  'rage_click',
+]);
+
+export const BreadcrumbStepSchema = z.object({
+  ts: z.string().min(1),
+  kind: z.enum(['route', 'click', 'form', 'longtask', 'api', 'error', 'rage_click']),
+  label: z.string().max(240),
+  route: z.string().max(240),
+  durationMs: z.number().nonnegative().optional(),
+  status: z.number().int().optional(),
+  masked: z.boolean().optional(),
+  detail: z.string().max(400).optional(),
 });
 
-export const StackDependencyInputSchema = z.object({
-  packageName: z.string().trim().min(1).max(120),
-  currentVersion: z.string().trim().min(1).max(40),
-  ecosystem: z.enum(['npm', 'pypi', 'github', 'custom']).default('npm'),
-  source: z.enum(['package_json', 'requirements_txt', 'github_repo', 'manual']).default('manual'),
+export const NetworkTraceEntrySchema = z.object({
+  ts: z.string().min(1),
+  method: z.string().min(1).max(16),
+  url: z.string().max(500),
+  pathPattern: z.string().max(300),
+  status: z.number().int(),
+  durationMs: z.number().nonnegative(),
+  correlationId: z.string().max(120).optional(),
+  schemaChanged: z.boolean().optional(),
+  errorHint: z.string().max(300).optional(),
 });
 
-export const StackSyncSchema = z.object({
-  packageJsonRaw: z.string().min(2).optional(),
-  dependencies: z.array(StackDependencyInputSchema).optional(),
+export const SchemaFieldDescriptorSchema: z.ZodType<SchemaShapeMap> = z.lazy(() =>
+  z.record(
+    z.string(),
+    z.object({
+      type: z.string(),
+      nullable: z.boolean(),
+      sampleCount: z.number().int().nonnegative(),
+      nullCount: z.number().int().nonnegative(),
+      enumValues: z.array(z.string()).max(20).optional(),
+      nested: SchemaFieldDescriptorSchema.optional(),
+    }),
+  ),
+);
+
+export const TelemetryIngestSchema = z.object({
+  projectKey: z.string().trim().min(4).max(120),
+  environment: EnvironmentSchema.default('uat'),
+  releaseVersion: z.string().trim().min(1).max(80).default('0.0.0-local'),
+  commitHash: z.string().trim().max(64).optional(),
+  sessionId: z.string().trim().min(1).max(120),
+  route: z.string().trim().max(240).default('/'),
+  viewport: z.string().trim().max(40).default('1366x768'),
+  eventType: z.union([IncidentKindSchema, z.enum(['api_observation', 'ping'])]),
+  title: z.string().trim().min(1).max(240),
+  message: z.string().trim().max(2000),
+  stack: z.string().max(8000).optional(),
+  apiEndpoint: z.string().max(400).optional(),
+  apiMethod: z.string().max(16).optional(),
+  httpStatus: z.number().int().optional(),
+  latencyMs: z.number().nonnegative().optional(),
+  correlationId: z.string().max(120).optional(),
+  schemaShape: SchemaFieldDescriptorSchema.optional(),
+  errorKeys: z.array(z.string().max(80)).max(20).optional(),
+  breadcrumbs: z.array(BreadcrumbStepSchema).max(30).default([]),
+  networkWaterfall: z.array(NetworkTraceEntrySchema).max(30).optional(),
+  inpMs: z.number().nonnegative().optional(),
+  jsHeapMb: z.number().nonnegative().optional(),
+  waterfallCount: z.number().int().nonnegative().optional(),
 });
 
-export const CommandRequestSchema = z.object({
-  conversationId: z.string().uuid().optional(),
-  userId: z.string().min(1),
-  inputMode: z.enum(['voice', 'text']).default('text'),
-  transcript: z.string().trim().min(1).max(4000),
-  editedFromTranscript: z.string().optional(),
-  reportContextId: z.string().uuid().optional(),
+export const TriggerRepoScanSchema = z.object({
+  repoPath: z.string().trim().min(2).max(500).optional(),
+  branch: z.string().trim().max(120).optional(),
 });
 
-export const EmailSendRequestSchema = z.object({
-  userId: z.string().min(1),
-  reportId: z.string().uuid().optional(),
-  recipientEmail: z.string().email(),
-  subject: z.string().trim().min(1).max(200),
-  tldr: z.string().trim().min(1).max(2000).optional(),
-  htmlBody: z.string().min(1).optional(),
+export const DeployWebhookSchema = z.object({
+  projectKey: z.string().trim().min(4).max(120).optional(),
+  environment: EnvironmentSchema.default('uat'),
+  version: z.string().trim().min(1).max(80),
+  commitHash: z.string().trim().max(64).optional(),
+  repoPath: z.string().trim().max(500).optional(),
+  runScan: z.boolean().default(true),
 });
 
-export const JobLeadStatusSchema = z.object({
-  status: z.enum(['new', 'saved', 'applied', 'dismissed']),
+export const UpdateIncidentStatusSchema = z.object({
+  status: z.enum(['open', 'resolved', 'ignored']),
 });
 
-export const ShareReportSchema = z.object({
-  isPublic: z.boolean(),
+export const GenerateReportSchema = z.object({
+  environment: EnvironmentSchema.optional(),
 });
 
-/**
- * Strips leading npm semver range prefixes (^, ~, >=, v) to normalize a version string.
- */
-export function normalizeSemver(version: string): string {
-  return version.trim().replace(/^[~^>=<\sv]+/, '') || version.trim();
-}
-
-/**
- * Extracts normalized npm dependencies from a raw package.json string for Stack Sync (#10).
- */
-export function parsePackageJsonDependencies(rawJson: string): StackDependency[] {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(rawJson);
-  } catch {
-    throw new Error('Invalid package.json JSON format');
-  }
-
-  if (!parsed || typeof parsed !== 'object') {
-    throw new Error('package.json must be a JSON object');
-  }
-
-  const record = parsed as Record<string, unknown>;
-  const depBlocks = [record['dependencies'], record['devDependencies']];
-  const seen = new Map<string, StackDependency>();
-
-  for (const block of depBlocks) {
-    if (!block || typeof block !== 'object') continue;
-    for (const [pkg, ver] of Object.entries(block as Record<string, unknown>)) {
-      if (typeof ver !== 'string' || !pkg.trim()) continue;
-      if (!seen.has(pkg)) {
-        seen.set(pkg, {
-          packageName: pkg.trim(),
-          currentVersion: normalizeSemver(ver),
-          ecosystem: 'npm',
-          source: 'package_json',
-        });
-      }
-    }
-  }
-
-  return Array.from(seen.values());
-}
+export const UpdateProjectSchema = z.object({
+  name: z.string().trim().min(2).max(80).optional(),
+  repoPath: z.string().trim().min(2).max(500).optional(),
+  defaultBranch: z.string().trim().min(1).max(100).optional(),
+});
